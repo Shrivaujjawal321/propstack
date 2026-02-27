@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Landlord {
+  id         String   @id @default(cuid())
+  email      String   @unique
+  password   String
+  name       String
+  phone      String?
+  plan       String   @default("free")
+  createdAt  DateTime @default(now())
+  properties Property[]
+  tenants    Tenant[]
+  expenses   Expense[]
+}
+
+model Property {
+  id          String   @id @default(cuid())
+  landlordId  String
+  landlord    Landlord @relation(fields: [landlordId], references: [id])
+  name        String
+  address     String
+  type        String   @default("apartment")
+  units       Int      @default(1)
+  photoUrls   String   @default("[]")
+  createdAt   DateTime @default(now())
+  tenants     Tenant[]
+  rentLedger  RentLedger[]
+  maintenance MaintenanceRequest[]
+  expenses    Expense[]
+}
+
+model Tenant {
+  id              String   @id @default(cuid())
+  propertyId      String
+  property        Property @relation(fields: [propertyId], references: [id])
+  landlordId      String
+  landlord        Landlord @relation(fields: [landlordId], references: [id])
+  name            String
+  phone           String
+  email           String?
+  rentAmount      Float
+  dueDay          Int      @default(1)
+  leaseStart      DateTime
+  leaseEnd        DateTime?
+  securityDeposit Float?
+  status          String   @default("active")
+  createdAt       DateTime @default(now())
+  rentLedger      RentLedger[]
+  maintenance     MaintenanceRequest[]
+}
+
+model RentLedger {
+  id              String    @id @default(cuid())
+  tenantId        String
+  tenant          Tenant    @relation(fields: [tenantId], references: [id])
+  propertyId      String
+  property        Property  @relation(fields: [propertyId], references: [id])
+  period          String
+  expectedAmount  Float
+  paidAmount      Float     @default(0)
+  status          String    @default("pending")
+  paidAt          DateTime?
+  paymentMode     String?
+  notes           String?
+  createdAt       DateTime  @default(now())
+}
+
+model MaintenanceRequest {
+  id          String    @id @default(cuid())
+  propertyId  String
+  property    Property  @relation(fields: [propertyId], references: [id])
+  tenantId    String
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
+  title       String
+  description String
+  photoUrls   String    @default("[]")
+  priority    String    @default("medium")
+  status      String    @default("open")
+  createdAt   DateTime  @default(now())
+  resolvedAt  DateTime?
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  propertyId  String
+  property    Property @relation(fields: [propertyId], references: [id])
+  landlordId  String
+  landlord    Landlord @relation(fields: [landlordId], references: [id])
+  category    String
+  description String
+  amount      Float
+  date        DateTime
+  receiptUrl  String?
+  createdAt   DateTime @default(now())
+}
